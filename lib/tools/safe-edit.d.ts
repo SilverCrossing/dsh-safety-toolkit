@@ -6,4 +6,4 @@
  * restores the file so the workspace is never left broken.
  */
 import type { Context } from '@deepseek-ai/cordis';
-export declare function safeEditTool(ctx: Context): any;
+export declare function safeEditTool(ctx: Context): import("@deepseek-ai/dsh-tools").ToolDefinition;

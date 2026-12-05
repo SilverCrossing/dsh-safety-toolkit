@@ -22,8 +22,10 @@ import { workspaceOf } from '../lib/workspace.js'
 
 interface EditRequest {
   readonly file: string
-  readonly old: string
-  readonly new: string
+  readonly old?: string
+  readonly new?: string
+  readonly old_string?: string
+  readonly new_string?: string
   readonly replace_all?: boolean
   readonly occurrence?: number
 }
@@ -47,6 +49,8 @@ export function multiEditTool(ctx: Context) {
             file: { type: 'string', description: '文件路径，绝对或相对工作区' },
             old: { type: 'string', description: '要替换的旧文本，精确匹配' },
             new: { type: 'string', description: '替换后的新文本' },
+            old_string: { type: 'string', description: 'old 的别名（等价于 old），兼容内置 edit 的参数命名' },
+            new_string: { type: 'string', description: 'new 的别名（等价于 new），兼容内置 edit 的参数命名' },
             replace_all: { type: 'boolean', description: '替换全部匹配' },
             occurrence: { type: 'integer', description: '替换第 N 处匹配（1-based）' },
           },
@@ -67,6 +71,28 @@ export function multiEditTool(ctx: Context) {
       const staged = new Map<string, string>()
       for (let index = 0; index < requests.length; index += 1) {
         const request = requests[index]!
+
+        // Alias normalization. An omitted `new` reached applyEdit as '' and
+        // silently deleted the matched block while reporting success, so a typo
+        // like `new_string` could destroy content. Unify names, then require a value.
+        const oldPick = pickAlias('old', request.old, request.old_string)
+        if (!oldPick.ok) return { ...oldPick.failure, message: `第 ${index + 1} 项：${oldPick.failure.message}` }
+        const newPick = pickAlias('new', request.new, request.new_string)
+        if (!newPick.ok) return { ...newPick.failure, message: `第 ${index + 1} 项：${newPick.failure.message}` }
+        if (newPick.value === undefined) {
+          return {
+            ok: false,
+            message: `第 ${index + 1} 项：缺少 new 参数`,
+            next: '可用参数名：new（规范名）或 new_string（别名）；要删除整行请改用 safe_edit 的 delete_lines 模式。',
+          }
+        }
+        if (oldPick.value === undefined) {
+          return {
+            ok: false,
+            message: `第 ${index + 1} 项：缺少 old 参数`,
+            next: '可用参数名：old（规范名）或 old_string（别名）。',
+          }
+        }
         const absolute = await resolveInsideWorkspace(workspace, request.file)
         let content = staged.get(absolute)
         if (content === undefined) {
@@ -78,8 +104,8 @@ export function multiEditTool(ctx: Context) {
         }
         const outcome = applyEdit(content, {
           mode: 'replace',
-          old: request.old,
-          new: request.new,
+          old: oldPick.value,
+          new: newPick.value,
           ...(request.replace_all !== undefined ? { replaceAll: request.replace_all } : {}),
           ...(request.occurrence !== undefined ? { occurrence: request.occurrence } : {}),
         })
@@ -155,4 +181,27 @@ export function multiEditTool(ctx: Context) {
       }
     },
   })
+}
+
+/**
+ * Choose between the canonical parameter name and its alias. Same rules as
+ * safe_edit: only one given -> use it; both given and identical -> idempotent;
+ * both given and different -> fail, never guess.
+ */
+function pickAlias(
+  canonical: string,
+  main: string | undefined,
+  alias: string | undefined,
+): { ok: true; value: string | undefined } | { ok: false; failure: { ok: false; message: string; next?: string } } {
+  if (main !== undefined && alias !== undefined && main !== alias) {
+    return {
+      ok: false,
+      failure: {
+        ok: false,
+        message: `${canonical} 与 ${canonical}_string 同时提供了不同的值，无法判断以哪个为准`,
+        next: `只保留一个：推荐用规范名 ${canonical}；若你按内置 edit 的习惯书写，用 ${canonical}_string 也可以。`,
+      },
+    }
+  }
+  return { ok: true, value: main ?? alias }
 }
