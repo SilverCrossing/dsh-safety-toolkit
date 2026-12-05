@@ -1,4 +1,4 @@
-/** `safe_backups` — inspect and manage snapshots: list, protect (`pin`), unprotect (`unpin`). */
+/** `safe_backups` — 查看与管理快照：列出、加保护（`pin`）、取消保护（`unpin`）。 */
 
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'

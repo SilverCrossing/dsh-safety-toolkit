@@ -1,22 +1,20 @@
 /**
- * Append-only audit trail for the toolkit's own tool calls.
+ * 本插件自有工具调用的追加式审计日志。
  *
- * Layout: `<root>/<YYYY-MM-DD>.jsonl`, root defaulting to
- * `$DSH_HOME/logs/safety-toolkit`. The `logs/<plugin>/` shape is shared with
- * the guard plugins, so all of them live under one tree while each keeps its
- * own subdirectory and its own pruning.
+ * 布局：`<根>/<YYYY-MM-DD>.jsonl`，根目录默认
+ * `$DSH_HOME/logs/safety-toolkit`。`logs/<插件名>/` 这棵树和护栏插件共用，
+ * 各家一个子目录，各自清理各自的。
  *
- * `.jsonl` is kept rather than `.log`: the content is one JSON object per line,
- * and the extension says so. Globbing `logs/<plugin>/` still covers both kinds.
+ * 刻意保留 `.jsonl` 而不叫 `.log`：内容就是「一行一个 JSON」，扩展名如实
+ * 表达格式；用 `logs/<插件名>/` 通配即可同时覆盖两类日志。
  *
- * Goals, in order:
- *  1. Answer "who touched this file, when, and with what result" after the fact.
- *  2. Never break a tool call. Every write is best-effort and swallowed.
- *  3. Stay small: one line per call, daily rotation, hard per-file cap.
+ * 目标（按重要性排序）：
+ *  1. 事后能回答「谁在什么时候动了哪个文件、结果如何」。
+ *  2. 绝不能弄挂工具调用：每次写入都是尽力而为，异常一律吞掉。
+ *  3. 保持小：一次调用一行、按天滚动、单文件有硬上限。
  *
- * It deliberately records no file contents — only paths, outcome and a short
- * reason. Contents already live in snapshots; duplicating them here would make
- * the log both larger and more sensitive for no diagnostic gain.
+ * **刻意不记录文件内容**，只记路径、结果和简短原因。内容已经在快照里了，
+ * 这里再抄一份只会让日志更大、更敏感，而对排查没有任何额外帮助。
  */
 export interface AuditPolicy {
     readonly enabled: boolean;

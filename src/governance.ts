@@ -1,19 +1,18 @@
 /**
- * Safety governance plugin.
+ * 安全治理插件。
  *
- * Three jobs, ordered from weakest to strongest mechanism:
- *  1. A prompt section that states the soft rule for the shell tool actually
- *     present in this deployment (`bash` or `pwsh`, not a hard-coded name).
- *  2. Per-agent `tools.restrict({ deny })` so `write` / `edit` leave the tool
- *     list and the prompt entirely — the model cannot "fall back" to a name it
- *     never sees.
- *  3. A global monotonic guard as the floor. Guards cannot be overridden by
- *     later listeners, and unlike scoped restrictions they also cover
- *     subagents, which do not inherit scoped registrations.
+ * 三件事，按机制从弱到强排列：
  *
- * The shell is intentionally NOT hard-blocked: redirection writes files in ways
- * a tool-level guard cannot reliably inspect, and pretending otherwise would be
- * security theater.
+ * 1. **提示词段落**：按本部署**实际存在**的 shell 写软约束（探测到 `bash`
+ *    还是 `pwsh`，而不是硬编码其中一种）。
+ * 2. **逐 agent 的 `tools.restrict({ deny })`**：让 `write` / `edit` 从工具表
+ *    和提示词里彻底消失——模型没法「回退」到一个它从没见过的名字。
+ * 3. **全局单调守卫兜底**：`ctx.tools.guard()` 拒绝运行期调用。守卫不会被
+ *    后续监听器翻案；而且与作用域限制不同，它同样覆盖 subagent（子 agent
+ *    不继承作用域注册）。
+ *
+ * shell **是刻意不做硬拦截的**：重定向写文件的方式，工具层守卫根本无法
+ * 可靠识别，假装拦得住只是安全表演。
  */
 
 import type { Context } from '@deepseek-ai/cordis'

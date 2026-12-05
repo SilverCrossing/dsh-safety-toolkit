@@ -1,14 +1,13 @@
 /**
- * Machine-readable tool contract.
+ * 机器可读的工具契约。
  *
- * Any guard plugin that decides "is this a write?" by tool name needs to know
- * which names this package provides, which built-in names it replaces, and
- * where each tool carries its target path. Publishing that as data beats asking
- * every guard author to hard-code the list again.
+ * 任何「按工具名判断这是不是写操作」的护栏，都需要知道三件事：本包提供了
+ * 哪些工具名、替换掉了哪些原生工具名、每个工具的路径参数叫什么。把这些
+ * 固化成数据，胜过让每个护栏作者再手抄一遍名单。
  *
- * Consume it two ways:
- *   - import { TOOL_CONTRACT } from 'dsh-safety-toolkit/contract'
- *   - inject the `safetyToolkit` service and read `.contract`
+ * 两种消费方式：
+ *   - `import { TOOL_CONTRACT } from 'dsh-safety-toolkit/contract'`
+ *   - 注入 `safetyToolkit` 服务后读 `.contract`
  */
 
 export interface ToolContractEntry {

@@ -1,12 +1,11 @@
 /**
- * Safety toolkit plugin entry.
+ * 安全工具包的插件入口。
  *
- * Registers the seven tools, publishes a machine-readable contract, and writes
- * an append-only audit trail for every call to its own tools.
+ * 做三件事：注册 7 个工具、对外发布机器可读的工具契约、为自家工具的每次
+ * 调用写一条审计记录。
  *
- * The audit listener rides `tools/result`: an emit-only observation point that
- * receives the frozen final outcome, so it can never alter a result and a
- * throwing listener cannot fail the call.
+ * 审计监听挂在 `tools/result` 上：这是一个 **emit 型**观察点，收到的是
+ * 冻结后的最终结果，因此它既改不了结果，抛异常也不会让调用失败。
  */
 import { Service, type Context } from '@deepseek-ai/cordis';
 import { TOOL_CONTRACT, type ToolContract } from './contract.js';

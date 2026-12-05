@@ -1,16 +1,18 @@
 /**
- * Backup retention: scan, prune, and capacity decisions.
+ * 备份保留策略：扫描、清理、容量判定。
  *
- * Order of precedence, strongest first:
- *   protected (`.keep`)  >  protection window (MIN_AGE)  >  keep-per-file  >  max age  >  max bytes
+ * 优先级从强到弱（前一条否决后一条）：
+ *   受保护（`.keep`） > 保护期（MIN_AGE） > 每文件份数 > 最大年龄 > 总量配额
  *
- * Consequences that matter:
- *  - A protected snapshot is never removed automatically, even when the quota
- *    is exhausted. If protected snapshots alone exceed the quota, pruning stops
- *    and reports `overLimit` instead of deleting them.
- *  - Pruning runs before a write, and only deletes when a limit is actually
- *    exceeded, so history is not silently eaten every five minutes.
- *  - Every failure is swallowed: maintenance must never break an edit.
+ * 几个必须记住的后果：
+ *
+ * - **受保护快照永不自动删除**，哪怕配额已经爆了。如果光受保护的快照就
+ *   超过配额，清理会停下并返回 `overLimit`，而不是把它们删掉。
+ * - **清理在写操作之前跑，且只在真正超限时才删**。否则历史会被每五分钟
+ *   削一遍，用户会觉得「备份莫名其妙变少了」。
+ * - **所有异常都被吞掉**：维护任务绝不能让一次编辑失败。
+ * - **降级状态不做节流**：用户手动清完备份后应该立刻能继续干活，不该再等
+ *   一个节流窗口。
  */
 import { type BackupKind } from './layout.js';
 export interface RetentionPolicy {
